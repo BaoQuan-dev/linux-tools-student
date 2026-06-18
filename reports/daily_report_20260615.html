@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>系统运维日报 - LAPTOP-OJR4PV9N</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js">
+</script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+    background:#f0f2f5;color:#2c3e50;line-height:1.5;min-height:100vh;
+}
+
+/* 顶栏 */
+.topbar{
+    background:#fff;border-bottom:1px solid #e0e3e8;
+    padding:0 24px;height:54px;display:flex;align-items:center;
+    justify-content:space-between;position:sticky;top:0;z-index:100;
+    box-shadow:0 1px 4px rgba(0,0,0,.06);
+}
+.topbar .logo{font-size:18px;font-weight:700;color:#1a73e8;}
+.topbar .logo span{color:#999;font-weight:400;font-size:12px;margin-left:8px;}
+.topbar .info{display:flex;gap:18px;align-items:center;font-size:12px;color:#888;}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block;margin-right:5px;background:#27ae60;}
+.btn{
+    background:#f0f2f5;color:#555;border:1px solid #ddd;
+    padding:5px 14px;border-radius:5px;cursor:pointer;font-size:12px;
+}
+.btn:hover{background:#e0e3e8}
+.btn.active{background:#1a73e8;color:#fff;border-color:#1a73e8}
+
+/* 健康评分行 */
+.health-row{
+    display:grid;grid-template-columns:160px 1fr;
+    gap:14px;padding:18px 24px;max-width:1300px;margin:0 auto;
+}
+.health-card{
+    background:#fff;border:1px solid #e8eaed;border-radius:10px;
+    padding:20px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.06);
+}
+.health-ring{
+    width:90px;height:90px;border-radius:50%;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    color:#fff;margin:0 auto 10px;font-weight:700;
+}
+.health-ring .score{font-size:28px;line-height:1}
+.health-ring .label{font-size:10px;opacity:.85}
+.health-grade{font-size:15px;font-weight:600;margin-bottom:6px}
+.health-issues{font-size:11px;color:#999;text-align:left}
+.health-issues ul{padding-left:14px}
+
+/* 统计卡片 */
+.stats-row{
+    display:grid;grid-template-columns:repeat(4,1fr);
+    gap:10px;padding:0 24px 16px;max-width:1300px;margin:0 auto;
+}
+.stat-card{
+    background:#fff;border:1px solid #e8eaed;border-radius:10px;
+    padding:14px 16px;box-shadow:0 1px 3px rgba(0,0,0,.06);
+}
+.stat-card .icon{font-size:18px;margin-bottom:4px}
+.stat-card .label{font-size:10px;color:#999;letter-spacing:.5px}
+.stat-card .value{font-size:22px;font-weight:700;margin:3px 0}
+.stat-card .sub{font-size:10px;color:#aaa}
+.mini-bar{height:3px;background:#eee;border-radius:3px;margin-top:7px;overflow:hidden}
+.mini-bar-fill{height:100%;border-radius:3px}
+
+/* 颜色 */
+.c-green{color:#27ae60}.c-orange{color:#f39c12}.c-red{color:#e74c3c}
+.bg-green{background:#27ae60}.bg-orange{background:#f39c12}.bg-red{background:#e74c3c}
+
+/* 主网格 */
+.main-grid{
+    display:grid;grid-template-columns:1fr 1fr;
+    gap:14px;padding:0 24px 20px;max-width:1300px;margin:0 auto;
+}
+.card{
+    background:#fff;border:1px solid #e8eaed;border-radius:10px;
+    overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.06);
+}
+.card.wide{grid-column:1/-1}
+.card-head{
+    padding:12px 16px;border-bottom:1px solid #f0f0f0;
+    display:flex;align-items:center;justify-content:space-between;
+    font-size:13px;font-weight:600;
+}
+.card-body{padding:14px 16px}
+.card-body canvas{max-height:260px}
+
+/* 标签 */
+.tabs{display:flex;gap:0;margin-bottom:12px}
+.tab{
+    background:#fff;color:#888;border:1px solid #ddd;
+    padding:5px 14px;cursor:pointer;font-size:11px;
+}
+.tab:first-child{border-radius:5px 0 0 5px}
+.tab:last-child{border-radius:0 5px 5px 0}
+.tab.on{background:#1a73e8;color:#fff;border-color:#1a73e8}
+
+/* 表格 */
+.tbl-wrap{max-height:300px;overflow-y:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{text-align:left;padding:7px 10px;background:#fafbfc;color:#888;font-weight:600;font-size:10px;letter-spacing:.5px;border-bottom:2px solid #eee;position:sticky;top:0}
+td{padding:6px 10px;border-bottom:1px solid #f5f5f5}
+tr:hover td{background:#fafcfd}
+
+/* 页脚 */
+.ft{text-align:center;padding:18px;color:#bbb;font-size:11px;max-width:1300px;margin:0 auto}
+
+@media(max-width:850px){
+    .main-grid{grid-template-columns:1fr}
+    .health-row{grid-template-columns:1fr}
+    .stats-row{grid-template-columns:repeat(2,1fr)}
+    .topbar{flex-wrap:wrap;height:auto;padding:8px 12px;gap:6px}
+}
+</style>
+</head>
+<body>
+
+<!-- 顶栏 -->
+<div class="topbar">
+    <div class="logo">&#x26A1; OpsDashboard <span>LAPTOP-OJR4PV9N</span></div>
+    <div class="info">
+        <span><span class="dot"></span>在线</span>
+        <span id="clock">2026-06-15 21:59:01</span>
+        <button class="btn active" id="btnLive" onclick="toggleLive()">实时监控</button>
+        <button class="btn" onclick="location.reload()">手动刷新</button>
+    </div>
+</div>
+
+<!-- 健康分 + 环形仪表盘 -->
+<div class="health-row">
+    <div class="health-card">
+        <div class="health-ring" style="background:#27ae60;">
+            <span class="score">100</span>
+            <span class="label">健康分</span>
+        </div>
+        <div class="health-grade" style="color:#27ae60;">优秀</div>
+        <div class="health-issues"><span style="color:#999;font-size:13px;">一切正常</span></div>
+    </div>
+    <div class="card" style="display:flex;">
+        <div class="card-body" style="flex:1;"><canvas id="cpuRing"></canvas></div>
+        <div class="card-body" style="flex:1;"><canvas id="memRing"></canvas></div>
+    </div>
+</div>
+
+<!-- 四统计卡片 -->
+<div class="stats-row">
+    <div class="stat-card">
+        <div class="icon">&#x1F5A5;</div>
+        <div class="label">CPU 使用率</div>
+        <div class="value c-green">0%</div>
+        <div class="sub">16 核 &middot; 13th Gen Intel(R) Core(TM) i5-</div>
+        <div class="mini-bar"><div class="mini-bar-fill bg-green" style="width:0%;"></div></div>
+    </div>
+    <div class="stat-card">
+        <div class="icon">&#x1F4BE;</div>
+        <div class="label">内存</div>
+        <div class="value c-green">4%</div>
+        <div class="sub">641MB / 15861MB</div>
+        <div class="mini-bar"><div class="mini-bar-fill bg-green" style="width:4%;"></div></div>
+    </div>
+    <div class="stat-card">
+        <div class="icon">&#x1F4C8;</div>
+        <div class="label">系统负载</div>
+        <div class="value">1.50</div>
+        <div class="sub">5m: 1.97 &middot; 15m: 1.12</div>
+    </div>
+    <div class="stat-card">
+        <div class="icon">&#x1F504;</div>
+        <div class="label">Swap</div>
+        <div class="value c-green">0%</div>
+        <div class="sub">4.0 GB / 已用 0.0 GB</div>
+        <div class="mini-bar"><div class="mini-bar-fill bg-green" style="width:0%;"></div></div>
+    </div>
+</div>
+
+<!-- 图表区 -->
+<div class="main-grid">
+    <!-- 负载趋势线 -->
+    <div class="card wide">
+        <div class="card-head">&#x1F4C8; 负载趋势</div>
+        <div class="card-body"><canvas id="loadLine" height="80"></canvas></div>
+    </div>
+
+    <!-- CPU各核心 -->
+    <div class="card">
+        <div class="card-head">&#x1F5A5; CPU 各核心</div>
+        <div class="card-body"><canvas id="coreBar" height="200"></canvas></div>
+    </div>
+
+    <!-- 磁盘 -->
+    <div class="card">
+        <div class="card-head">&#x1F4BF; 磁盘使用率</div>
+        <div class="card-body"><canvas id="diskBar" height="200"></canvas></div>
+    </div>
+
+    <!-- 进程TOP -->
+    <div class="card">
+        <div class="card-head">&#x26A1; 进程 CPU Top 10</div>
+        <div class="card-body"><canvas id="procCpuBar" height="220"></canvas></div>
+    </div>
+
+    <!-- 详情（标签切换） -->
+    <div class="card">
+        <div class="card-head">&#x1F4CB; 详细信息</div>
+        <div class="card-body">
+            <div class="tabs">
+                <button class="tab on" onclick="switchTab(0)">磁盘详情</button>
+                <button class="tab" onclick="switchTab(1)">系统信息</button>
+                <button class="tab" onclick="switchTab(2)">进程详情</button>
+            </div>
+            <div class="tab-panel" id="tab0">
+                <div class="tbl-wrap">
+                <table>
+                    <tr><th>文件系统</th><th>总容量</th><th>已用</th><th>可用</th><th>使用率</th></tr>
+                    <tr><td>drivers</td><td>301G</td><td>214G</td><td>87G</td><td><b>72%</b></td></tr>
+<tr><td>/dev/sdd</td><td>1007G</td><td>1.9G</td><td>954G</td><td><b>1%</b></td></tr>
+<tr><td>rootfs</td><td>7.8G</td><td>2.8M</td><td>7.8G</td><td><b>1%</b></td></tr>
+<tr><td>C:\</td><td>301G</td><td>214G</td><td>87G</td><td><b>72%</b></td></tr>
+<tr><td>D:\</td><td>404G</td><td>208G</td><td>196G</td><td><b>52%</b></td></tr>
+<tr><td>E:\</td><td>249G</td><td>22G</td><td>227G</td><td><b>9%</b></td></tr>
+
+                </table>
+                </div>
+            </div>
+            <div class="tab-panel" id="tab1" style="display:none;">
+                <table>
+                    <tr><td style="color:#999;width:100px;">操作系统</td><td><b>Ubuntu 24.04.1 LTS</b></td></tr>
+                    <tr><td style="color:#999;">内核</td><td>6.18.33.1-microsoft-standard-WSL2</td></tr>
+                    <tr><td style="color:#999;">CPU</td><td>13th Gen Intel(R) Core(TM) i5-13500H</td></tr>
+                    <tr><td style="color:#999;">核心数</td><td>16 核</td></tr>
+                    <tr><td style="color:#999;">运行时间</td><td>3 hours, 7 minutes</td></tr>
+                    <tr><td style="color:#999;">内存分布</td><td>15861 MB (应用 1MB + 缓存 640MB)</td></tr>
+                    <tr><td style="color:#999;">Swap</td><td>4.0 GB (已用 0.0 GB)</td></tr>
+                </table>
+            </div>
+            <div class="tab-panel" id="tab2" style="display:none;">
+                <div style="margin-bottom:12px;font-size:12px;color:#888;">按内存排序</div>
+                <div class="tbl-wrap">
+                <table>
+                    <tr><th>PID</th><th>进程名</th><th>CPU</th><th>内存</th></tr>
+                    <tr><td>239</td><td title="/usr/bin/python3 /usr/share/unattended-upgrades/unattended-upgrade-shutdown --wait-for-signal">/usr/bin/python3 /usr/share/unattended-u</td><td>0.0%</td><td>0.1%</td></tr>
+<tr><td>20983</td><td title="python3 server.py">python3 server.py</td><td>0.0%</td><td>0.1%</td></tr>
+<tr><td>54</td><td title="/usr/lib/systemd/systemd-journald">/usr/lib/systemd/systemd-journald</td><td>0.4%</td><td>0.0%</td></tr>
+<tr><td>166</td><td title="/usr/lib/systemd/systemd-resolved">/usr/lib/systemd/systemd-resolved</td><td>0.0%</td><td>0.0%</td></tr>
+<tr><td>1</td><td title="/sbin/init">/sbin/init</td><td>0.0%</td><td>0.0%</td></tr>
+<tr><td>354</td><td title="/usr/lib/systemd/systemd --user">/usr/lib/systemd/systemd --user</td><td>0.0%</td><td>0.0%</td></tr>
+<tr><td>191</td><td title="/usr/libexec/wsl-pro-service -vv">/usr/libexec/wsl-pro-service -vv</td><td>0.0%</td><td>0.0%</td></tr>
+<tr><td>187</td><td title="/usr/lib/systemd/systemd-logind">/usr/lib/systemd/systemd-logind</td><td>0.0%</td><td>0.0%</td></tr>
+<tr><td>173</td><td title="/usr/lib/systemd/systemd-timesyncd">/usr/lib/systemd/systemd-timesyncd</td><td>0.0%</td><td>0.0%</td></tr>
+<tr><td>100</td><td title="/usr/lib/systemd/systemd-udevd">/usr/lib/systemd/systemd-udevd</td><td>0.0%</td><td>0.0%</td></tr>
+
+                </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="ft">
+    OpsDashboard &middot; 系统运维日报 &middot; 生成于 2026-06-15 21:59:01
+    &middot; 软件工程 2024 级 操作系统课程设计
+</div>
+
+<script>
+// Chart.js 加载检查
+if (typeof Chart === 'undefined') {
+    document.body.innerHTML = '<div style="text-align:center;padding:60px;font-size:18px;">'
+        + '<p>&#x26A0; Chart.js 加载失败</p>'
+        + '<p style="font-size:14px;color:#999;margin-top:10px;">请检查网络连接后刷新页面</p>'
+        + '<button onclick="location.reload()" style="margin-top:16px;padding:8px 20px;">重试</button>'
+        + '</div>';
+}
+
+// 通用图表配置
+Chart.defaults.color = '#666';
+Chart.defaults.borderColor = '#e8e8e8';
+Chart.defaults.font.family = '"-apple-system","BlinkMacSystemFont","Microsoft YaHei",sans-serif';
+Chart.defaults.font.size = 11;
+
+// ===== CPU 环形图 =====
+(function(){
+    var d = 0;
+    new Chart(document.getElementById('cpuRing'), {
+        type: 'doughnut',
+        data: {
+            datasets: [{
+                data: [d, 100],
+                backgroundColor: ['#27ae60', '#eee'],
+                borderWidth: 0,
+                circumference: 270,
+                rotation: 225
+            }]
+        },
+        options: {
+            cutout: '72%',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend:{display:false}, tooltip:{enabled:false} }
+        },
+        plugins: [{
+            id: 'txt',
+            afterDraw: function(c) {
+                var w=c.width/2, h=c.height/2;
+                c.ctx.textAlign='center'; c.ctx.textBaseline='middle';
+                c.ctx.font='bold 26px -apple-system,sans-serif';
+                c.ctx.fillStyle='#27ae60';
+                c.ctx.fillText(d+'%', w, h-4);
+                c.ctx.font='11px -apple-system,sans-serif';
+                c.ctx.fillStyle='#999';
+                c.ctx.fillText('CPU', w, h+18);
+            }
+        }]
+    });
+})();
+
+// ===== 内存环形图 =====
+(function(){
+    var d = 4;
+    new Chart(document.getElementById('memRing'), {
+        type: 'doughnut',
+        data: {
+            datasets: [{
+                data: [d, 96],
+                backgroundColor: ['#27ae60', '#eee'],
+                borderWidth: 0,
+                circumference: 270,
+                rotation: 225
+            }]
+        },
+        options: {
+            cutout: '72%',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend:{display:false}, tooltip:{enabled:false} }
+        },
+        plugins: [{
+            id: 'txt2',
+            afterDraw: function(c) {
+                var w=c.width/2, h=c.height/2;
+                c.ctx.textAlign='center'; c.ctx.textBaseline='middle';
+                c.ctx.font='bold 26px -apple-system,sans-serif';
+                c.ctx.fillStyle='#27ae60';
+                c.ctx.fillText(d+'%', w, h-4);
+                c.ctx.font='11px -apple-system,sans-serif';
+                c.ctx.fillStyle='#999';
+                c.ctx.fillText('内存', w, h+18);
+            }
+        }]
+    });
+})();
+
+// ===== 负载趋势线 =====
+(function(){
+    new Chart(document.getElementById('loadLine'), {
+        type: 'line',
+        data: {
+            labels: ['14:59:13','17:59:40'],
+            datasets: [{
+                label: '1min 负载',
+                data: [0.01,0.03],
+                borderColor: '#3498db',
+                backgroundColor: 'rgba(52,152,219,.08)',
+                fill: true, tension: .4,
+                pointRadius: 2, pointHoverRadius: 5,
+                borderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                x: { grid:{display:false}, ticks:{maxTicksLimit:10,font:{size:10}} },
+                y: { beginAtZero:true, grid:{color:'#eee'}, ticks:{font:{size:10}} }
+            },
+            interaction: { intersect:false, mode:'index' },
+            plugins: { legend:{display:false} }
+        }
+    });
+})();
+
+// ===== CPU 各核心 =====
+(function(){
+    var labels=['cpu0','cpu1','cpu2','cpu3','cpu4','cpu5','cpu6','cpu7','cpu8','cpu9','cpu10','cpu11','cpu12','cpu13','cpu14','cpu15'], data=[0,0,0,5,0,0,0,5,0,0,0,0,0,0,0,0];
+    var colors = data.map(function(v){ return v>=90?'#e74c3c':v>=70?'#f39c12':'#27ae60'; });
+    new Chart(document.getElementById('coreBar'), {
+        type: 'bar',
+        data: { labels:labels, datasets:[{ data:data, backgroundColor:colors, borderRadius:3 }] },
+        options: {
+            responsive: true, indexAxis: 'y',
+            scales: {
+                x: { beginAtZero:true, max:100, grid:{color:'#eee'}, ticks:{callback:function(v){return v+'%'},font:{size:10}} },
+                y: { grid:{display:false}, ticks:{font:{size:10}} }
+            },
+            plugins: { legend:{display:false} }
+        }
+    });
+})();
+
+// ===== 磁盘 =====
+(function(){
+    var labels=['/usr/lib/wsl/drivers','/','/init','/mnt/c','/mnt/d','/mnt/e'], data=[72,1,1,72,52,9], colors=['#27ae60','#27ae60','#27ae60','#27ae60','#27ae60','#27ae60'];
+    new Chart(document.getElementById('diskBar'), {
+        type: 'bar',
+        data: { labels:labels, datasets:[{ data:data, backgroundColor:colors, borderRadius:3 }] },
+        options: {
+            responsive: true, indexAxis: 'y',
+            scales: {
+                x: { beginAtZero:true, max:100, grid:{color:'#eee'}, ticks:{callback:function(v){return v+'%'},font:{size:10}} },
+                y: { grid:{display:false}, ticks:{font:{size:10}} }
+            },
+            plugins: { legend:{display:false} }
+        }
+    });
+})();
+
+// ===== 进程 CPU TOP =====
+(function(){
+    var labels=['bash main.sh --auto-report','/usr/lib/systemd/systemd-journald','python3 server.py','/usr/lib/systemd/systemd-udevd','/sbin/init','@dbus-daemon --system --address=systemd:','/usr/lib/systemd/systemd-timesyncd','/usr/lib/systemd/systemd-logind','/usr/lib/systemd/systemd-resolved','/usr/sbin/rsyslogd -n -iNONE'], data=[1.6,0.4,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0];
+    new Chart(document.getElementById('procCpuBar'), {
+        type: 'bar',
+        data: { labels:labels, datasets:[{ data:data, backgroundColor:'#5b9bd5', borderRadius:3 }] },
+        options: {
+            responsive: true, indexAxis: 'y',
+            scales: {
+                x: { beginAtZero:true, grid:{color:'#eee'}, ticks:{callback:function(v){return v+'%'},font:{size:10}} },
+                y: { grid:{display:false}, ticks:{font:{size:10}} }
+            },
+            plugins: { legend:{display:false} }
+        }
+    });
+})();
+
+// ===== 标签切换 =====
+function switchTab(n) {
+    var panels = document.querySelectorAll('.tab-panel');
+    var tabs = document.querySelectorAll('.tab');
+    for (var i=0; i<panels.length; i++) {
+        panels[i].style.display = (i===n) ? '' : 'none';
+        if (tabs[i]) tabs[i].className = (i===n) ? 'tab on' : 'tab';
+    }
+}
+
+// ===== 实时时钟 =====
+(function tick(){
+    var d = new Date();
+    document.getElementById('clock').textContent =
+        d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+
+        String(d.getDate()).padStart(2,'0')+' '+
+        String(d.getHours()).padStart(2,'0')+':'+
+        String(d.getMinutes()).padStart(2,'0')+':'+
+        String(d.getSeconds()).padStart(2,'0');
+    setTimeout(tick, 1000);
+})();
+
+// ===== 实时刷新 =====
+var liveTimer = null;
+function toggleLive(){
+    var btn = document.getElementById('btnLive');
+    if (liveTimer) {
+        clearInterval(liveTimer); liveTimer = null;
+        btn.className = 'btn'; btn.textContent = '实时监控';
+    } else {
+        liveTimer = setInterval(function(){ location.reload(); }, 30000);
+        btn.className = 'btn active'; btn.textContent = '实时(30s)';
+    }
+}
+</script>
+</body>
+</html>

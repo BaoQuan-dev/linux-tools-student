@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>系统运维周报 - LAPTOP-OJR4PV9N</title>
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+        background: #eef1f5; color: #2c3e50; line-height: 1.6; padding: 24px;
+    }
+    .wrap { max-width: 1020px; margin: 0 auto; }
+
+    /* 顶部标题 */
+    .hdr {
+        background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460);
+        color: #fff; padding: 28px 36px; border-radius: 12px 12px 0 0;
+        position: relative; overflow: hidden;
+    }
+    .hdr::after {
+        content: ""; position: absolute; top: -40%; right: -15%;
+        width: 360px; height: 360px;
+        background: radial-gradient(circle, rgba(255,255,255,.04), transparent 70%);
+        border-radius: 50%;
+    }
+    .hdr h1 { font-size: 26px; font-weight: 700; margin-bottom: 6px; position: relative; z-index: 1; }
+    .hdr .sub { font-size: 13px; opacity: .78; position: relative; z-index: 1; }
+    .hdr .sub span { margin-right: 28px; }
+
+    /* 健康分 */
+    .hb {
+        background: #fff; padding: 20px 36px;
+        display: flex; align-items: center; gap: 28px;
+        border-bottom: 1px solid #e8ecf0;
+    }
+    .sr {
+        width: 88px; height: 88px; border-radius: 50%;
+        display: flex; flex-direction: column;
+        align-items: center; justify-content: center;
+        color: #fff; font-weight: 700; flex-shrink: 0;
+        box-shadow: 0 4px 16px rgba(0,0,0,.12);
+    }
+    .sr .n { font-size: 30px; line-height: 1; }
+    .sr .l { font-size: 10px; opacity: .85; }
+    .hd { font-size: 14px; }
+    .hd .g { font-size: 18px; font-weight: 600; }
+    .hd ul { margin: 6px 0 0 18px; color: #999; font-size: 12px; }
+    .hd ul li { margin: 2px 0; }
+
+    /* 四卡片 */
+    .cards { display: grid; grid-template-columns: repeat(4, 1fr); background: #fff; }
+    .cd {
+        padding: 22px 12px 18px; text-align: center;
+        border-right: 1px solid #f2f2f2;
+    }
+    .cd:last-child { border-right: none; }
+    .cd .ic { font-size: 24px; margin-bottom: 4px; }
+    .cd .lb { font-size: 11px; color: #999; letter-spacing: 1px; margin-bottom: 8px; }
+    .cd .vl { font-size: 26px; font-weight: 700; margin-bottom: 8px; }
+    .cd .sub { font-size: 11px; color: #aaa; margin-top: 6px; }
+
+    /* 进度条 */
+    .bt { background: #eceff4; border-radius: 8px; height: 7px; overflow: hidden; margin: 0 auto; max-width: 150px; }
+    .bf { height: 7px; border-radius: 8px; }
+
+    /* 内容区 */
+    .sec {
+        background: #fff; padding: 22px 36px;
+        border-bottom: 1px solid #eef0f4;
+    }
+    .sec:last-of-type { border-radius: 0 0 12px 12px; border-bottom: none; }
+    .sec h2 {
+        font-size: 16px; font-weight: 600; color: #1a1a2e;
+        margin-bottom: 14px; padding-bottom: 10px;
+        border-bottom: 2px solid #f2f3f5;
+    }
+    .sec h2 .tag {
+        display: inline-block; background: #eef4fb; color: #2980b9;
+        font-size: 11px; padding: 2px 10px; border-radius: 20px;
+        margin-left: 8px; font-weight: 400; vertical-align: middle;
+    }
+
+    /* 表格 */
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+        text-align: left; padding: 9px 12px; background: #f8f9fb;
+        color: #888; font-weight: 600; font-size: 11px;
+        letter-spacing: .5px; border-bottom: 2px solid #e8ecf0;
+    }
+    td { padding: 8px 12px; border-bottom: 1px solid #f5f6f8; }
+    tr:hover td { background: #fafbfd; }
+
+    /* 页脚 */
+    .ft { text-align: center; color: #bbb; font-size: 11px; padding: 22px; }
+
+    .c-ok { color: #27ae60; } .c-warn { color: #f39c12; } .c-danger { color: #e74c3c; }
+    .bg-ok { background: #27ae60; } .bg-warn { background: #f39c12; } .bg-danger { background: #e74c3c; }
+
+    @media (max-width: 768px) {
+        .cards { grid-template-columns: repeat(2, 1fr); }
+        .sec, .hdr, .hb { padding-left: 16px; padding-right: 16px; }
+    }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="hdr">
+    <h1>&#x1F4CA; 系统运维周报</h1>
+    <div class="sub">
+        <span>&#x1F5A5; 主机：LAPTOP-OJR4PV9N</span>
+        <span>&#x1F4C5; 生成时间：2026-06-15 17:56:16</span>
+    </div>
+</div>
+
+<div class="hb">
+    <div class="sr" style="background:#27ae60;">
+        <span class="n">100</span>
+        <span class="l">健康分</span>
+    </div>
+    <div class="hd">
+        <span class="g" style="color:#27ae60;">系统评级：优秀</span>
+        <p style="color:#999;font-size:13px;margin-top:4px;">一切正常 &#x1F44D;</p>
+    </div>
+</div>
+
+<div class="cards">
+    <div class="cd">
+        <div class="ic">&#x1F5A5;</div>
+        <div class="lb">CPU 使用率</div>
+        <div class="vl c-ok">0%</div>
+        <div class="bt"><div class="bf bg-ok" style="width:0%;"></div></div>
+        <div class="sub">16 核心 &middot; 13th Gen Intel(R) Core(TM) i</div>
+    </div>
+    <div class="cd">
+        <div class="ic">&#x1F4BE;</div>
+        <div class="lb">内存使用率</div>
+        <div class="vl c-ok">4%</div>
+        <div class="bt"><div class="bf bg-ok" style="width:4%;"></div></div>
+        <div class="sub">已用 657 MB / 总计 15861 MB</div>
+    </div>
+    <div class="cd">
+        <div class="ic">&#x1F4C8;</div>
+        <div class="lb">系统负载</div>
+        <div class="vl" style="font-size:20px;">0.02</div>
+        <div class="sub">5 min: 0.05 &middot; 15 min: 0.01</div>
+    </div>
+    <div class="cd">
+        <div class="ic">&#x1F504;</div>
+        <div class="lb">Swap 使用</div>
+        <div class="vl c-ok" style="font-size:20px;">0%</div>
+        <div class="bt"><div class="bf bg-ok" style="width:0%;"></div></div>
+        <div class="sub">4.0 GB 总量</div>
+    </div>
+</div>
+
+<div class="sec">
+    <h2>&#x1F4CB; 系统概览</h2>
+    <table>
+        <tr><td style="width:120px;color:#999;">操作系统</td><td><b>Ubuntu 24.04.1 LTS</b></td></tr>
+        <tr><td style="color:#999;">内核版本</td><td>6.18.33.1-microsoft-standard-WSL2</td></tr>
+        <tr><td style="color:#999;">CPU 型号</td><td>13th Gen Intel(R) Core(TM) i5-13500H</td></tr>
+        <tr><td style="color:#999;">CPU 核心数</td><td>16 核</td></tr>
+        <tr><td style="color:#999;">运行时间</td><td>4 hours, 36 minutes</td></tr>
+        <tr><td style="color:#999;">物理内存</td><td>总计 15861 MB，已用 657 MB（4%）</td></tr>
+        <tr><td style="color:#999;">Swap 交换空间</td><td>总计 4.0 GB，已用 0.0 GB</td></tr>
+    </table>
+</div>
+
+<div class="sec">
+    <h2>&#x1F4BF; 磁盘使用情况 <span class="tag">阈值 90%</span></h2>
+    <table>
+        <tr><th>文件系统</th><th>总容量</th><th>已用</th><th>可用</th><th>使用率</th></tr>
+        <tr><td>drivers</td><td>301G</td><td>213G</td><td>88G</td><td><b>71%</b></td></tr>
+<tr><td>/dev/sdd</td><td>1007G</td><td>1.9G</td><td>954G</td><td><b>1%</b></td></tr>
+<tr><td>rootfs</td><td>7.8G</td><td>2.8M</td><td>7.8G</td><td><b>1%</b></td></tr>
+<tr><td>C:\</td><td>301G</td><td>213G</td><td>88G</td><td><b>71%</b></td></tr>
+<tr><td>D:\</td><td>404G</td><td>208G</td><td>196G</td><td><b>52%</b></td></tr>
+<tr><td>E:\</td><td>249G</td><td>22G</td><td>227G</td><td><b>9%</b></td></tr>
+
+    </table>
+</div>
+
+<div class="sec">
+    <h2>&#x26A1; 进程 CPU 消耗 Top 5</h2>
+    <table>
+        <tr><th>PID</th><th>进程名</th><th>CPU</th><th>内存</th></tr>
+        <tr><td>54</td><td>/usr/lib/systemd/systemd-journald</td><td>0.4%</td><td>0.0%</td></tr>
+<tr><td>1</td><td>/sbin/init</td><td>0.0%</td><td>0.0%</td></tr>
+<tr><td>180</td><td>@dbus-daemon --system --address=systemd: --nofork --nop</td><td>0.0%</td><td>0.0%</td></tr>
+<tr><td>111</td><td>/usr/lib/systemd/systemd-timesyncd</td><td>0.0%</td><td>0.0%</td></tr>
+<tr><td>187</td><td>/usr/lib/systemd/systemd-logind</td><td>0.0%</td><td>0.0%</td></tr>
+
+    </table>
+</div>
+
+<div class="sec">
+    <h2>&#x1F9E0; 进程内存消耗 Top 5</h2>
+    <table>
+        <tr><th>PID</th><th>进程名</th><th>CPU</th><th>内存</th></tr>
+        <tr><td>234</td><td>/usr/bin/python3 /usr/share/unattended-upgrades/unatten</td><td>0.0%</td><td>0.1%</td></tr>
+<tr><td>54</td><td>/usr/lib/systemd/systemd-journald</td><td>0.4%</td><td>0.0%</td></tr>
+<tr><td>110</td><td>/usr/lib/systemd/systemd-resolved</td><td>0.0%</td><td>0.0%</td></tr>
+<tr><td>1</td><td>/sbin/init</td><td>0.0%</td><td>0.0%</td></tr>
+<tr><td>190</td><td>/usr/libexec/wsl-pro-service -vv</td><td>0.0%</td><td>0.0%</td></tr>
+
+    </table>
+</div>
+
+<div class="ft">
+    <p>Linux 系统运维工具箱 &middot; 系统运维周报 &middot; 自动生成于 2026-06-15 17:56:16</p>
+    <p>软件工程 2024 级 &middot; 操作系统课程设计</p>
+</div>
+
+</div>
+</body>
+</html>

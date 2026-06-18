@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpsDashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root{
+    --bg:#f0f2f5;--card:#fff;--border:#e4e6ea;--hover:#f5f6f8;
+    --text:#2c3e50;--muted:#888;--subtle:#aaa;--sidebar-bg:#1a1c23;
+    --accent:#1a73e8;--green:#27ae60;--orange:#f39c12;--red:#e74c3c;
+    --ring-bg:#e8e8e8;--bar-track:#e8e8e8;
+    --chart-text:#666;--chart-grid:rgba(0,0,0,.06);
+    --shadow:0 1px 3px rgba(0,0,0,.05);
+}
+body.dark{
+    --bg:#12141c;--card:#1a1c26;--border:#282a36;--hover:#22242e;
+    --text:#cdd6f4;--muted:#7f849c;--subtle:#5b6078;--sidebar-bg:#0f1117;
+    --accent:#89b4fa;--green:#a6e3a1;--orange:#f9e2af;--red:#f38ba8;
+    --ring-bg:#272a36;--bar-track:#272a36;
+    --chart-text:#a6adc8;--chart-grid:rgba(255,255,255,.06);
+    --shadow:0 1px 3px rgba(0,0,0,.3);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+    background:var(--bg);color:var(--text);height:100vh;display:flex;overflow:hidden;
+    font-size:13px;transition:background .3s,color .3s;
+}
+
+/* ========== 侧边栏 ========== */
+.sidebar{
+    width:200px;flex-shrink:0;background:var(--sidebar-bg);color:#cdd6f4;
+    display:flex;flex-direction:column;padding:16px 0;user-select:none;
+    box-shadow:2px 0 12px rgba(0,0,0,.15);z-index:10;
+}
+.side-logo{font-size:16px;font-weight:700;padding:0 18px 14px;color:#89b4fa;border-bottom:1px solid rgba(255,255,255,.06);margin-bottom:8px}
+.side-nav{flex:1;display:flex;flex-direction:column;gap:2px;padding:0 8px}
+.nav-item{
+    display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:6px;
+    cursor:pointer;font-size:13px;color:rgba(255,255,255,.55);transition:all .15s;
+}
+.nav-item:hover{background:rgba(255,255,255,.04);color:rgba(255,255,255,.8)}
+.nav-item.active{background:rgba(137,180,250,.12);color:#89b4fa;font-weight:600}
+.nav-item .ico{font-size:16px;width:20px;text-align:center}
+
+.side-footer{padding:10px 16px;border-top:1px solid rgba(255,255,255,.06);font-size:11px;color:rgba(255,255,255,.3)}
+.side-footer .row{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.side-footer .dot{width:6px;height:6px;border-radius:50%;display:inline-block;margin-right:4px}
+.side-footer .dot.live{background:var(--green);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.theme-btn{background:rgba(255,255,255,.05);color:rgba(255,255,255,.5);border:1px solid rgba(255,255,255,.08);padding:3px 8px;border-radius:4px;cursor:pointer;font-size:11px}
+.theme-btn:hover{background:rgba(255,255,255,.1);color:#fff}
+
+/* ========== 主区域 ========== */
+.main{flex:1;overflow-y:auto;overflow-x:hidden;padding:24px 28px}
+.page{display:none}
+.page.on{display:block}
+.page h2{font-size:20px;font-weight:700;margin-bottom:6px;color:var(--text)}
+.page .desc{font-size:12px;color:var(--muted);margin-bottom:18px}
+
+/* ========== 卡片 ========== */
+.cards{display:grid;gap:14px}
+.cards.cols2{grid-template-columns:1fr 1fr}
+.cards.cols3{grid-template-columns:1fr 1fr 1fr}
+
+.card{
+    background:var(--card);border:1px solid var(--border);border-radius:8px;
+    padding:16px 20px;box-shadow:var(--shadow);transition:background .3s;
+}
+.card-head{font-size:13px;font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:6px}
+.card canvas{max-height:300px}
+
+/* ========== 概览页 ========== */
+.overview-top{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.health-box{
+    background:var(--card);border:1px solid var(--border);border-radius:8px;
+    padding:20px;text-align:center;box-shadow:var(--shadow);
+}
+.health-ring{
+    width:90px;height:90px;border-radius:50%;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;color:#fff;font-weight:700;
+    margin:0 auto 10px;font-size:28px;transition:background .5s;
+}
+.health-ring sub{font-size:10px;opacity:.8;font-weight:400}
+.health-grade{font-size:18px;font-weight:600}
+.health-issues{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.5}
+
+.ring-pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.ring-pair .card{text-align:center}
+.ring-pair canvas{max-height:220px!important}
+
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:14px}
+.stat-card{
+    background:var(--card);border:1px solid var(--border);border-radius:8px;
+    padding:14px 16px;box-shadow:var(--shadow);
+}
+.stat-card .ico{font-size:18px;margin-bottom:4px}
+.stat-card .lbl{font-size:10px;color:var(--muted);letter-spacing:.5px}
+.stat-card .val{font-size:22px;font-weight:700;margin:3px 0}
+.stat-card .sub{font-size:10px;color:var(--subtle)}
+.pbar{height:4px;background:var(--bar-track);border-radius:2px;margin-top:6px;overflow:hidden}
+.pbar-fill{height:100%;border-radius:2px;transition:width .5s}
+
+/* ========== 通用 ========== */
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{text-align:left;padding:8px 12px;background:var(--bar-track);color:var(--muted);font-weight:600;font-size:10px;border-bottom:2px solid var(--border)}
+td{padding:6px 12px;border-bottom:1px solid var(--border)}
+tr:hover td{background:var(--hover)}
+.c-green{color:var(--green)}.c-orange{color:var(--orange)}.c-red{color:var(--red)}
+.bg-green{background:var(--green)}.bg-orange{background:var(--orange)}.bg-red{background:var(--red)}
+
+@media(max-width:800px){
+    .sidebar{width:56px}.nav-item span{display:none}.nav-item{justify-content:center;padding:10px}
+    .side-logo{text-align:center;font-size:14px;padding:10px 0}.side-logo span{display:none}
+    .overview-top{grid-template-columns:1fr}.stat-grid{grid-template-columns:1fr 1fr}
+    .cards.cols2,.cards.cols3{grid-template-columns:1fr}.main{padding:14px}
+}
+</style>
+</head>
+<body>
+
+<!-- ===== 侧边栏 ===== -->
+<aside class="sidebar">
+    <div class="side-logo">&#x26A1; OpsDash<span style="font-size:10px;font-weight:400;opacity:.5;margin-left:4px;">监控</span></div>
+    <nav class="side-nav">
+        <div class="nav-item active" data-page="overview" onclick="goPage('overview')"><span class="ico">&#x1F4CA;</span> 系统概览</div>
+        <div class="nav-item" data-page="cpu" onclick="goPage('cpu')"><span class="ico">&#x1F5A5;</span> CPU 详情</div>
+        <div class="nav-item" data-page="memory" onclick="goPage('memory')"><span class="ico">&#x1F4BE;</span> 内存详情</div>
+        <div class="nav-item" data-page="disk" onclick="goPage('disk')"><span class="ico">&#x1F4BF;</span> 磁盘详情</div>
+        <div class="nav-item" data-page="process" onclick="goPage('process')"><span class="ico">&#x26A1;</span> 进程详情</div>
+        <div class="nav-item" data-page="system" onclick="goPage('system')"><span class="ico">&#x1F4CB;</span> 系统信息</div>
+    </nav>
+    <div class="side-footer">
+        <div class="row"><span><span class="dot live"></span><span id="apiDot">在线</span></span><button class="theme-btn" onclick="toggleTheme()">&#x1F319;</button></div>
+        <div class="row" style="font-size:10px;"><span id="sideClock">--</span><span id="sideHost">--</span></div>
+    </div>
+</aside>
+
+<!-- ===== 主区域 ===== -->
+<main class="main">
+
+    <!-- ===== 概览 ===== -->
+    <div class="page on" id="page-overview">
+        <h2>&#x1F4CA; 系统概览</h2><p class="desc">实时健康状态总览 · <span id="ovTs">--</span></p>
+        <div class="overview-top">
+            <div class="health-box">
+                <div class="health-ring" id="healthRing"><span id="healthScore">--</span><sub>健康分</sub></div>
+                <div class="health-grade" id="healthGrade">--</div>
+                <div class="health-issues" id="healthIssues"></div>
+            </div>
+            <div class="ring-pair">
+                <div class="card"><div class="card-head">CPU 使用率</div><canvas id="cpuRing"></canvas></div>
+                <div class="card"><div class="card-head">内存使用率</div><canvas id="memRing"></canvas></div>
+            </div>
+        </div>
+        <div class="stat-grid">
+            <div class="stat-card"><div class="ico">&#x1F5A5;</div><div class="lbl">CPU</div><div class="val" id="ovCpu">--</div><div class="sub" id="ovCpuSub">--</div><div class="pbar"><div class="pbar-fill" id="ovCpuBar"></div></div></div>
+            <div class="stat-card"><div class="ico">&#x1F4BE;</div><div class="lbl">内存</div><div class="val" id="ovMem">--</div><div class="sub" id="ovMemSub">--</div><div class="pbar"><div class="pbar-fill" id="ovMemBar"></div></div></div>
+            <div class="stat-card"><div class="ico">&#x1F4C8;</div><div class="lbl">负载</div><div class="val" id="ovLoad">--</div><div class="sub" id="ovLoadSub">--</div></div>
+            <div class="stat-card"><div class="ico">&#x1F504;</div><div class="lbl">Swap</div><div class="val" id="ovSwap">--</div><div class="sub" id="ovSwapSub">--</div><div class="pbar"><div class="pbar-fill" id="ovSwapBar"></div></div></div>
+        </div>
+    </div>
+
+    <!-- ===== CPU ===== -->
+    <div class="page" id="page-cpu">
+        <h2>&#x1F5A5; CPU 详情</h2><p class="desc">使用率、各核心负载、系统负载趋势 · <span id="cpuTs">--</span></p>
+        <div class="ring-pair" style="margin-bottom:14px;">
+            <div class="card"><div class="card-head">整体使用率</div><canvas id="cpuRingBig"></canvas></div>
+            <div class="card"><div class="card-head">各核心负载</div><canvas id="coreBar"></canvas></div>
+        </div>
+        <div class="card"><div class="card-head">&#x1F4C8; 系统负载趋势（1分钟平均值）</div><canvas id="loadLine" style="max-height:200px;"></canvas></div>
+    </div>
+
+    <!-- ===== 内存 ===== -->
+    <div class="page" id="page-memory">
+        <h2>&#x1F4BE; 内存详情</h2><p class="desc">物理内存与交换空间 · <span id="memTs">--</span></p>
+        <div class="overview-top">
+            <div class="card" style="text-align:center;"><div class="card-head">物理内存</div><canvas id="memRingBig"></canvas></div>
+            <div class="card" style="text-align:center;"><div class="card-head">Swap 交换空间</div><canvas id="swapRing"></canvas></div>
+        </div>
+        <div class="card">
+            <div class="card-head">内存分布</div>
+            <table><tr><th>类型</th><th>大小</th><th>说明</th></tr>
+                <tr><td>总内存</td><td id="memTotal">--</td><td>物理内存总量</td></tr>
+                <tr><td>已使用</td><td id="memUsed">--</td><td>应用 + 缓存占用</td></tr>
+                <tr><td>应用占用</td><td id="memApp">--</td><td>实际程序使用</td></tr>
+                <tr><td>缓存/Buffer</td><td id="memCache">--</td><td>可回收的磁盘缓存</td></tr>
+                <tr><td>可用</td><td id="memAvail">--</td><td>立即可分配</td></tr>
+                <tr><td>Swap 总量</td><td id="swapTotal">--</td><td>交换空间</td></tr>
+                <tr><td>Swap 已用</td><td id="swapUsed">--</td><td>换出到磁盘的内存</td></tr>
+            </table>
+        </div>
+    </div>
+
+    <!-- ===== 磁盘 ===== -->
+    <div class="page" id="page-disk">
+        <h2>&#x1F4BF; 磁盘详情</h2><p class="desc">分区使用率 · <span id="diskTs">--</span></p>
+        <div class="card" style="margin-bottom:14px;"><div class="card-head">各分区使用率</div><canvas id="diskBar" style="max-height:300px;"></canvas></div>
+        <div class="card">
+            <div class="card-head">磁盘详情表</div>
+            <table><thead><tr><th>文件系统</th><th>挂载点</th><th>总容量</th><th>已用</th><th>可用</th><th>使用率</th></tr></thead>
+            <tbody id="diskTbl"></tbody></table>
+        </div>
+    </div>
+
+    <!-- ===== 进程 ===== -->
+    <div class="page" id="page-process">
+        <h2>&#x26A1; 进程详情</h2><p class="desc">资源消耗 Top 10 · <span id="procTs">--</span></p>
+        <div class="card" style="margin-bottom:14px;"><div class="card-head">CPU 消耗 Top 10</div><canvas id="procCpuBar" style="max-height:300px;"></canvas></div>
+        <div class="card">
+            <div class="card-head">内存消耗 Top 10</div>
+            <table><thead><tr><th>PID</th><th>进程名</th><th>CPU%</th><th>内存%</th></tr></thead>
+            <tbody id="procTbl"></tbody></table>
+        </div>
+    </div>
+
+    <!-- ===== 系统 ===== -->
+    <div class="page" id="page-system">
+        <h2>&#x1F4CB; 系统信息</h2><p class="desc">操作系统与硬件信息 · <span id="sysTs">--</span></p>
+        <div class="card">
+            <table><tbody id="sysTbl"></tbody></table>
+        </div>
+    </div>
+
+</main>
+
+<script>
+// ============ 主题 ============
+(function(){if(localStorage.getItem('opsdash-theme')==='dark')document.body.classList.add('dark');})();
+function toggleTheme(){
+    document.body.classList.toggle('dark');
+    localStorage.setItem('opsdash-theme',document.body.classList.contains('dark')?'dark':'light');
+    applyChartTheme();
+}
+function applyChartTheme(){
+    var d=document.body.classList.contains('dark'),tc=d?'#a6adc8':'#666',gc=d?'rgba(255,255,255,.08)':'rgba(0,0,0,.06)';
+    Chart.defaults.color=tc;Chart.defaults.borderColor=d?'#2e3145':'#ddd';
+    Object.values(C).forEach(function(ch){if(!ch||!ch.options||!ch.options.scales)return;['x','y'].forEach(function(a){if(ch.options.scales[a]){ch.options.scales[a].grid=ch.options.scales[a].grid||{};ch.options.scales[a].grid.color=gc;if(ch.options.scales[a].ticks)ch.options.scales[a].ticks.color=tc;}});ch.update('none');});
+}
+
+// ============ 页面切换 ============
+function goPage(name){
+    document.querySelectorAll('.page').forEach(function(p){p.classList.remove('on');});
+    document.querySelectorAll('.nav-item').forEach(function(n){n.classList.remove('active');});
+    var pg=document.getElementById('page-'+name);if(pg)pg.classList.add('on');
+    var nv=document.querySelector('[data-page="'+name+'"]');if(nv)nv.classList.add('active');
+}
+// ============ 环形图状态桥 ============
+var rc={pct:'--',color:'#999'},rm={pct:'--',color:'#999'},rcb={pct:'--',color:'#999'},rmb={pct:'--',color:'#999'},rsw={pct:'--',color:'#999'};
+
+// ============ 全局 ============
+var C={},LH={l:[],d:[]},MX=60;
+
+function initCharts(){
+    if(typeof Chart==='undefined'){document.body.innerHTML='<h2 style="text-align:center;padding:80px;">Chart.js 加载失败，请检查网络</h2>';return;}
+    var d=document.body.classList.contains('dark'),tc=d?'#a6adc8':'#666',gc=d?'rgba(255,255,255,.08)':'rgba(0,0,0,.06)',rb=d?'#272a36':'#e8e8e8',s9={font:{size:9},color:tc};
+    Chart.defaults.color=tc;Chart.defaults.borderColor=d?'#2e3145':'#ddd';Chart.defaults.font.size=10;
+
+    function ring(id,ringVar,label){return new Chart(document.getElementById(id),{type:'doughnut',data:{datasets:[{data:[0,100],backgroundColor:[rb,rb],borderWidth:0,circumference:270,rotation:225}]},options:{cutout:'70%',responsive:true,maintainAspectRatio:true,plugins:{legend:{display:false},tooltip:{enabled:false}}},plugins:[{afterDraw:function(c){var w=c.width/2,h=c.height/2;c.ctx.textAlign='center';c.ctx.textBaseline='middle';c.ctx.font='bold 24px -apple-system,sans-serif';c.ctx.fillStyle=ringVar.color;c.ctx.fillText(ringVar.pct,w,h-4);c.ctx.font='10px -apple-system,sans-serif';c.ctx.fillStyle=tc;c.ctx.fillText(label,w,h+16);}}]});}
+    C.cpuRing=ring('cpuRing',rc,'CPU');
+    C.memRing=ring('memRing',rm,'内存');
+    C.cpuRingBig=ring('cpuRingBig',rcb,'CPU');
+    C.memRingBig=ring('memRingBig',rmb,'内存');
+    C.swapRing=ring('swapRing',rsw,'Swap');
+
+    function hbar(id){return new Chart(document.getElementById(id),{type:'bar',data:{labels:[],datasets:[{data:[],backgroundColor:rb,borderRadius:3}]},options:{responsive:true,maintainAspectRatio:true,indexAxis:'y',scales:{x:{beginAtZero:true,max:100,grid:{color:gc},ticks:Object.assign({},s9,{callback:function(v){return v+'%'}})},y:{grid:{display:false},ticks:s9}},plugins:{legend:{display:false}}}});}
+    C.coreBar=hbar('coreBar');C.diskBar=hbar('diskBar');C.procCpuBar=hbar('procCpuBar');
+
+    C.loadLine=new Chart(document.getElementById('loadLine'),{type:'line',data:{labels:[],datasets:[{data:[],borderColor:'#3498db',backgroundColor:'rgba(52,152,219,.08)',fill:true,tension:.4,pointRadius:0,borderWidth:2}]},options:{responsive:true,maintainAspectRatio:true,scales:{x:{grid:{display:false},ticks:Object.assign({},s9,{maxTicksLimit:12})},y:{beginAtZero:true,grid:{color:gc},ticks:s9}},interaction:{intersect:false,mode:'index'},plugins:{legend:{display:false}}}});
+}
+
+// ============ 颜色 ============
+function gCls(p){return p>=90?'c-red':p>=70?'c-orange':'c-green'}
+function gBg(p){return p>=90?'bg-red':p>=70?'bg-orange':'bg-green'}
+function gVal(p){return p>=90?'#e74c3c':p>=70?'#f39c12':'#27ae60'}
+function coreCol(v){return v>=90?'#e74c3c':v>=70?'#f39c12':'#27ae60'}
+
+// ============ 更新环 ============
+function updRing(ch,rv,pct,color,rb){rv.pct=pct+'%';rv.color=color;ch.data.datasets[0].data=[pct,100-pct];ch.data.datasets[0].backgroundColor=[color,rb];ch.update('none');}
+
+// ============ 数据更新 ============
+function updateAll(dd){
+    if(!dd||!dd.memory||!dd.load||!dd.system)return;
+    var cpu=dd.cpu_usage,mem=dd.memory,load=dd.load,disks=dd.disks||[],procs=dd.processes||{cpu:[],mem:[]},sys=dd.system,cores=dd.cpu_cores||[],ts=dd.timestamp,hh=ts.split(' ')[1]||'';
+    var d=document.body.classList.contains('dark'),rb=d?'#272a36':'#e8e8e8';
+    var ccv=gVal(cpu),mcv=gVal(mem.percent),swv=gVal(mem.swap_percent);
+
+    // === 概览 ===
+    var s=100,is=[];
+    // CPU：权重最高，WSL下直接拉满
+    if(cpu>=95){s-=50;is.push('CPU爆了('+cpu+'%)');}
+    else if(cpu>=80){s-=35;is.push('CPU很高('+cpu+'%)');}
+    else if(cpu>=60){s-=20;is.push('CPU偏高('+cpu+'%)');}
+    else if(cpu>=30){s-=8;is.push('CPU略高('+cpu+'%)');}
+    // 负载：和CPU联动惩罚
+    if(load.load1>3.0){s-=25;is.push('负载很高('+load.load1+')');}
+    else if(load.load1>1.5){s-=12;is.push('负载偏高('+load.load1+')');}
+    else if(load.load1>1.0){s-=5;}
+    // 内存
+    if(mem.percent>=95){s-=35;is.push('内存快满('+mem.percent+'%)');}
+    else if(mem.percent>=80){s-=20;is.push('内存偏高('+mem.percent+'%)');}
+    else if(mem.percent>=60){s-=8;}
+    // 磁盘
+    var da=disks.filter(function(x){return x.percent>=95;}).length;
+    if(da>=3){s-=30;is.push('多盘满('+da+')');}else if(da>=1){s-=15;is.push('有盘满');}
+    // Swap
+    if(mem.swap_total_gb>0&&mem.swap_percent>=50){s-=15;is.push('Swap高('+mem.swap_percent+'%)');}
+    if(s<0)s=0;if(s>100)s=100;
+    var gd,gc;
+    if(s>=80){gd='优秀';gc='#27ae60';}else if(s>=50){gd='还行';gc='#f39c12';}else{gd='危险';gc='#e74c3c';}
+    document.getElementById('healthRing').style.background=gc;document.getElementById('healthScore').textContent=s;
+    document.getElementById('healthGrade').textContent=gd;document.getElementById('healthGrade').style.color=gc;
+    document.getElementById('healthIssues').innerHTML=is.length?'<div style="text-align:left;">'+is.map(function(i){return'<span style="display:inline-block;background:rgba(231,76,60,.1);color:#e74c3c;padding:1px 6px;border-radius:3px;margin:2px;font-size:10px;">'+i+'</span>';}).join('')+'</div>':'<span style="color:var(--muted);font-size:11px;">一切正常 &#x2714;</span>';
+
+    // 概览环
+    updRing(C.cpuRing,rc,cpu,ccv,rb);updRing(C.memRing,rm,mem.percent,mcv,rb);
+    // CPU页环
+    updRing(C.cpuRingBig,rcb,cpu,ccv,rb);
+    // 内存页环
+    updRing(C.memRingBig,rmb,mem.percent,mcv,rb);updRing(C.swapRing,rsw,mem.swap_percent,swv,rb);
+
+    // 概览卡片
+    var cc=gCls(cpu),mc=gCls(mem.percent);
+    function setVal(id,v,cls){var el=document.getElementById(id);el.textContent=v;el.className='val '+cls;}
+    setVal('ovCpu',cpu+'%',cc);document.getElementById('ovCpuSub').textContent=sys.cpu_cores+' 核';
+    document.getElementById('ovCpuBar').className='pbar-fill '+gBg(cpu);document.getElementById('ovCpuBar').style.width=cpu+'%';
+    setVal('ovMem',mem.percent+'%',mc);document.getElementById('ovMemSub').textContent=mem.used_mb+' / '+mem.total_mb+' MB';
+    document.getElementById('ovMemBar').className='pbar-fill '+gBg(mem.percent);document.getElementById('ovMemBar').style.width=mem.percent+'%';
+    document.getElementById('ovLoad').textContent=load.load1;
+    document.getElementById('ovLoadSub').textContent='5m: '+load.load5+' · 15m: '+load.load15;
+    setVal('ovSwap',mem.swap_percent+'%',gCls(mem.swap_percent));
+    document.getElementById('ovSwapSub').textContent=mem.swap_total_gb+' GB';
+    document.getElementById('ovSwapBar').className='pbar-fill '+gBg(mem.swap_percent);document.getElementById('ovSwapBar').style.width=mem.swap_percent+'%';
+
+    // 时间戳
+    ['ovTs','cpuTs','memTs','diskTs','procTs','sysTs'].forEach(function(id){var el=document.getElementById(id);if(el)el.textContent=ts;});
+
+    // 负载趋势
+    LH.l.push(hh);LH.d.push(load.load1);if(LH.l.length>MX){LH.l.shift();LH.d.shift();}
+    C.loadLine.data.labels=LH.l.slice();C.loadLine.data.datasets[0].data=LH.d.slice();C.loadLine.update('none');
+
+    // CPU核心
+    var cl=cores.map(function(c){return c.name;}),cd=cores.map(function(c){return c.value;});
+    C.coreBar.data.labels=cl;C.coreBar.data.datasets[0].data=cd;C.coreBar.data.datasets[0].backgroundColor=cd.map(coreCol);C.coreBar.update('none');
+
+    // 磁盘
+    var dl=disks.map(function(d){return d.mount;}),dd=disks.map(function(d){return d.percent;});
+    C.diskBar.data.labels=dl;C.diskBar.data.datasets[0].data=dd;C.diskBar.data.datasets[0].backgroundColor=dd.map(function(v){return v>=90?'#e74c3c':v>=80?'#f39c12':'#27ae60';});C.diskBar.update('none');
+    var dt='';disks.forEach(function(d){dt+='<tr><td>'+d.fs+'</td><td>'+d.mount+'</td><td>'+d.total+'</td><td>'+d.used+'</td><td>'+d.avail+'</td><td><b>'+d.percent+'%</b></td></tr>';});document.getElementById('diskTbl').innerHTML=dt;
+
+    // 进程
+    var pl=procs.cpu.map(function(p){return p.cmd;}),pd=procs.cpu.map(function(p){return parseFloat(p.cpu);});
+    C.procCpuBar.data.labels=pl;C.procCpuBar.data.datasets[0].data=pd;C.procCpuBar.update('none');
+    var pt='';procs.mem.forEach(function(p){pt+='<tr><td>'+p.pid+'</td><td>'+p.cmd+'</td><td>'+p.cpu+'%</td><td>'+p.mem+'%</td></tr>';});document.getElementById('procTbl').innerHTML=pt;
+
+    // 内存详情
+    var mapp=Math.max(0,mem.used_mb-mem.cache_mb);
+    document.getElementById('memTotal').textContent=mem.total_mb+' MB';
+    document.getElementById('memUsed').textContent=mem.used_mb+' MB ('+mem.percent+'%)';
+    document.getElementById('memApp').textContent=mapp+' MB';
+    document.getElementById('memCache').textContent=mem.cache_mb+' MB';
+    document.getElementById('memAvail').textContent=mem.avail_mb+' MB';
+    document.getElementById('swapTotal').textContent=mem.swap_total_gb+' GB';
+    document.getElementById('swapUsed').textContent=mem.swap_used_gb+' GB ('+mem.swap_percent+'%)';
+
+    // 系统
+    document.getElementById('sysTbl').innerHTML=
+        '<tr><td style="color:var(--muted);width:120px;">主机名</td><td><b>'+sys.hostname+'</b></td></tr>'+
+        '<tr><td style="color:var(--muted);">操作系统</td><td>'+sys.os+'</td></tr>'+
+        '<tr><td style="color:var(--muted);">内核版本</td><td>'+sys.kernel+'</td></tr>'+
+        '<tr><td style="color:var(--muted);">CPU 型号</td><td>'+sys.cpu_model+'</td></tr>'+
+        '<tr><td style="color:var(--muted);">CPU 核心</td><td>'+sys.cpu_cores+' 核</td></tr>'+
+        '<tr><td style="color:var(--muted);">运行时间</td><td>'+sys.uptime+'</td></tr>'+
+        '<tr><td style="color:var(--muted);">物理内存</td><td>'+mem.total_mb+' MB</td></tr>'+
+        '<tr><td style="color:var(--muted);">Swap</td><td>'+mem.swap_total_gb+' GB</td></tr>';
+
+    // 侧边栏
+    document.getElementById('sideHost').textContent=sys.hostname;
+    document.getElementById('apiDot').innerHTML='<span class="dot live"></span>在线';
+}
+
+function fetchData(){fetch('/api/data').then(function(r){return r.json();}).then(function(d){if(!d.error)updateAll(d);}).catch(function(){});}
+(function tick(){var d=new Date();document.getElementById('sideClock').textContent=d.getHours().toString().padStart(2,'0')+':'+d.getMinutes().toString().padStart(2,'0')+':'+d.getSeconds().toString().padStart(2,'0');setTimeout(tick,1000);})();
+
+// 启动
+initCharts();fetchData();setInterval(fetchData,5000);
+</script>
+</body>
+</html>

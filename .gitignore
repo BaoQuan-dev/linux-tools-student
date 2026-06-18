@@ -1,0 +1,36 @@
+# ===========================================
+# Linux 运维工具箱 .gitignore
+# ===========================================
+
+# 运行时生成的文件
+*.log
+logs/*.log
+
+# 压缩包
+*.tar.gz
+*.zip
+*.b64
+
+# Python 缓存
+__pycache__/
+*.pyc
+*.pyo
+
+# VS Code
+.vscode/
+*.swp
+*.swo
+
+# macOS
+.DS_Store
+
+# 临时文件
+*.tmp
+*.temp
+/tmp/
+temp_*/
+
+# 但保留目录结构
+!logs/.gitkeep
+!archive/.gitkeep
+!reports/.gitkeep
